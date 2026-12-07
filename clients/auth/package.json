@@ -41,7 +41,7 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
-    "jose": "^6.2.18",
+    "jose": "^6.2.19",
     "openid-client": "^6.9.1"
   },
   "peerDependencies": {
@@ -49,8 +49,8 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.11",
-    "next": "16.4.6",
-    "prettier": "^3.10.1",
+    "next": "16.5.0",
+    "prettier": "^3.10.2",
     "typescript": "~6.0.3"
   }
 }
