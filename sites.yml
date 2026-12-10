@@ -28,6 +28,11 @@ sites:
     checks:
       # Also checks its PostgreSQL.
       - https://cms.{domain}/health
+  - name: Shop
+    repo: thebensage-dev/Shop
+    checks:
+      # Also checks the Shopify store answers.
+      - https://shopify.{domain}/health
 
 # Checked too, but deployed by this repo: authentik's readiness (it also covers its database).
 platform_checks:

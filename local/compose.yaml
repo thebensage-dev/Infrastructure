@@ -38,6 +38,7 @@ services:
       - storybook
       - api
       - cms
+      - shop
     restart: unless-stopped
 
   portfolio:
@@ -51,6 +52,7 @@ services:
       # Inside Docker, api.localhost is this container; the API reference fetches the spec here.
       API_INTERNAL_URL: http://api:8080
       STORYBOOK_URL: http://ui.localhost:${PROXY_PORT:-8080}
+      SHOP_URL: http://shopify.localhost:${PROXY_PORT:-8080}
       SITE_URL: http://localhost:${PROXY_PORT:-8080}
       # Sign-in through the local authentik (unlocks the colour palette). The client is created
       # by authentik's blueprint with the same placeholder secret (identity.env).
@@ -185,6 +187,26 @@ services:
       start_period: 10s
     volumes:
       - cms-db:/var/lib/postgresql
+    restart: unless-stopped
+
+  shop:
+    container_name: shop
+    # The Shopify storefront (../../Shop). Products, carts and checkout live in a Shopify
+    # development store; without the two SHOPIFY_ values in .env it shows its setup page.
+    build:
+      context: ../../Shop
+      secrets: [NODE_AUTH_TOKEN]
+    environment:
+      SHOPIFY_STORE_DOMAIN: ${SHOPIFY_STORE_DOMAIN:-}
+      SHOPIFY_STOREFRONT_TOKEN: ${SHOPIFY_STOREFRONT_TOKEN:-}
+      SHOPIFY_STORE_PASSWORD: ${SHOPIFY_STORE_PASSWORD:-}
+      SHOPIFY_CHECKOUT_DOMAIN: ${SHOPIFY_CHECKOUT_DOMAIN:-}
+      SITE_URL: http://shopify.localhost:${PROXY_PORT:-8080}
+      MAIN_SITE_URL: http://localhost:${PROXY_PORT:-8080}
+      # Every page and word of the site comes from the CMS below (the "shop" site, cached for a minute).
+      CMS_URL: http://cms:3000
+      # Where the browser reaches the CMS (images in its blocks).
+      CMS_PUBLIC_URL: http://cms.localhost:${PROXY_PORT:-8080}
     restart: unless-stopped
 
 secrets:

@@ -25,6 +25,11 @@
 		reverse_proxy cms:3000
 	}
 
+	@shopify host shopify.localhost
+	handle @shopify {
+		reverse_proxy shop:3000
+	}
+
 	@id host id.localhost
 	handle @id {
 		reverse_proxy authentik-server:9000

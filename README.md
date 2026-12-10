@@ -9,22 +9,23 @@ Monitoring and sign-in for the sites on the Coolify VPS (Portfolio, the User Dir
 | `monitoring/`   | **Prometheus** collects metrics and **Loki** stores every container's logs (sent by **Alloy**). **Grafana** shows dashboards and logs and sends alerts. Three small exporters feed Prometheus: blackbox (site checks), node (the VPS) and cAdvisor (each container).                            | `grafana.<domain>` only |
 | `identity/`     | **authentik**: single sign-on (OIDC) for Portfolio, the User Directory, the API, Grafana and later tools. Passwords plus optional passkeys and two-factor, groups, one shared "Request access" page where people pick apps and you approve each one (with emails), and invite links for guests. | `id.<domain>`           |
 | `clients/auth/` | **`@thebensage-dev/auth`**, the sign-in package Portfolio, the User Directory and the CMS share: OIDC with PKCE against this authentik, the session cookie, silent single sign-on and single logout. Published to GitHub Packages. See its [README](clients/auth/README.md).                    | none                    |
-| `local/`        | **Local only, never deployed.** Portfolio, User Directory, Storybook, the API and the CMS built from the sibling repos, behind a Caddy proxy.                                                                                                                                                   | `localhost:8080`        |
+| `local/`        | **Local only, never deployed.** Portfolio, User Directory, Storybook, the API, the CMS and the shop built from the sibling repos, behind a Caddy proxy.                                                                                                                                         | `localhost:8080`        |
 
 Coolify's own features cover the rest: deploy failures, server disk usage and "server unreachable" notifications, and live container logs on each app's Logs tab (recent lines only; Grafana keeps 14 days of every container's logs, searchable together).
 
 ## How it fits with the other repos
 
-| Repo                      | Role                                                                                                                                  |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| **Infrastructure** (this) | authentik at `id.<domain>` and Grafana at `grafana.<domain>`, on the same Coolify VPS as the sites. It watches them all.              |
-| Portfolio                 | Landing site at `<domain>`.                                                                                                           |
-| UserDirectory             | The app at `users.<domain>`. It keeps no data: it reads and writes through the Api.                                                   |
-| SharedUI                  | `@thebensage-dev/ui` (GitHub Packages) and its Storybook at `ui.<domain>`.                                                            |
-| Api                       | The .NET API at `api.<domain>`, with its own PostgreSQL. `/health` is checked, so a broken database shows.                            |
-| Cms                       | Payload CMS at `cms.<domain>`, with its own PostgreSQL: the sites' content. `/health` is checked. Signs in through authentik (`cms`). |
+| Repo                      | Role                                                                                                                                                  |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Infrastructure** (this) | authentik at `id.<domain>` and Grafana at `grafana.<domain>`, on the same Coolify VPS as the sites. It watches them all.                              |
+| Portfolio                 | Landing site at `<domain>`.                                                                                                                           |
+| UserDirectory             | The app at `users.<domain>`. It keeps no data: it reads and writes through the Api.                                                                   |
+| SharedUI                  | `@thebensage-dev/ui` (GitHub Packages) and its Storybook at `ui.<domain>`.                                                                            |
+| Api                       | The .NET API at `api.<domain>`, with its own PostgreSQL. `/health` is checked, so a broken database shows.                                            |
+| Cms                       | Payload CMS at `cms.<domain>`, with its own PostgreSQL: the sites' content. `/health` is checked. Signs in through authentik (`cms`).                 |
+| Shop                      | Shopify storefront at `shopify.<domain>`: products, carts and checkout in a Shopify development store. `/health` is checked (it also checks Shopify). |
 
-The VPS stacks don't depend on the Node repos: no npm, no `NODE_AUTH_TOKEN`. Their only link is the list of URLs in `MONITORED_SITES`. The local all-sites stack in `local/` is the exception: it builds the five sibling app repos (see [Running all the sites locally](#running-all-the-sites-locally)).
+The VPS stacks don't depend on the Node repos: no npm, no `NODE_AUTH_TOKEN`. Their only link is the list of URLs in `MONITORED_SITES`. The local all-sites stack in `local/` is the exception: it builds the six sibling app repos (see [Running all the sites locally](#running-all-the-sites-locally)).
 
 ## Prerequisites
 
@@ -132,7 +133,7 @@ gh variable set DOMAIN --org $org --visibility all -b $domain
 $mail = @{ SMTP_HOST = $smtpHost; SMTP_PORT = $smtpPort; SMTP_USE_TLS = 'true'; SMTP_USERNAME = $smtpUser; ALERT_EMAIL_FROM = $mailFrom; ALERT_EMAIL_TO = $mailTo }
 foreach ($k in $mail.Keys) { gh variable set $k --org $org --visibility selected --repos Infrastructure -b $mail[$k] }
 
-foreach ($r in 'SharedUI', 'Infrastructure', 'UserDirectory', 'Portfolio', 'Api', 'Cms') {
+foreach ($r in 'SharedUI', 'Infrastructure', 'UserDirectory', 'Portfolio', 'Api', 'Cms', 'Shop') {
   # The production environment: your approval, main only.
   Set-Content -Path $tmp -Encoding ascii -Value "{`"reviewers`":[{`"type`":`"User`",`"id`":$me}],`"deployment_branch_policy`":{`"protected_branches`":false,`"custom_branch_policies`":true}}"
   gh api -X PUT "repos/$org/$r/environments/production" --input $tmp | Out-Null
@@ -280,6 +281,7 @@ The same `docker compose up` also starts authentik (`identity/`) and the monitor
 | http://ui.localhost:8080         | Storybook for `@thebensage-dev/ui`                                    |
 | http://api.localhost:8080        | The API's docs (Scalar); "Authentication" signs in through authentik  |
 | http://cms.localhost:8080/admin  | The CMS (Payload): sign in through authentik as `akadmin`             |
+| http://shopify.localhost:8080    | The shop (needs its `SHOPIFY_` values in `local/.env`)                |
 | http://id.localhost:8080         | authentik: sign in as `akadmin` with the password from `local/.env`   |
 | http://grafana.localhost:8080    | Grafana: "Sign in with authentik", or `admin` / `admin` as a fallback |
 | http://prometheus.localhost:8080 | Prometheus (Status > Targets shows every scrape)                      |
@@ -292,7 +294,7 @@ The Compose project is called `server` (Docker only accepts lowercase project na
 
 Stop it with `docker compose down`. Data is kept in the volumes (`server_api-db`, which holds the users, and the two above); `docker compose down -v` wipes them. Disk metrics for `/` don't exist on Docker Desktop, so that dashboard panel stays empty locally.
 
-If port 8080 is taken, set `PROXY_PORT` in the same `local/.env`, and change the port in `GRAFANA_URL` and `AUTHENTIK_URL` (`local/monitoring.env`), the four URLs in `local/identity.env` and the issuer and authority in `local/compose.yaml`. The stack expects the six repos as sibling folders.
+If port 8080 is taken, set `PROXY_PORT` in the same `local/.env`, and change the port in `GRAFANA_URL` and `AUTHENTIK_URL` (`local/monitoring.env`), the four URLs in `local/identity.env` and the issuer and authority in `local/compose.yaml`. The stack expects the seven repos as sibling folders.
 
 ## Testing the VPS stacks locally
 
