@@ -39,6 +39,7 @@ services:
       - api
       - cms
       - shop
+      - salesforce
     restart: unless-stopped
 
   portfolio:
@@ -53,6 +54,7 @@ services:
       API_INTERNAL_URL: http://api:8080
       STORYBOOK_URL: http://ui.localhost:${PROXY_PORT:-8080}
       SHOP_URL: http://shopify.localhost:${PROXY_PORT:-8080}
+      SALESFORCE_URL: http://salesforce.localhost:${PROXY_PORT:-8080}
       SITE_URL: http://localhost:${PROXY_PORT:-8080}
       # Sign-in through the local authentik (unlocks the colour palette). The client is created
       # by authentik's blueprint with the same placeholder secret (identity.env).
@@ -207,6 +209,17 @@ services:
       CMS_URL: http://cms:3000
       # Where the browser reaches the CMS (images in its blocks).
       CMS_PUBLIC_URL: http://cms.localhost:${PROXY_PORT:-8080}
+    restart: unless-stopped
+
+  salesforce:
+    container_name: salesforce
+    # The Salesforce Commerce Cloud demo storefront (../../Salesforce). Reads Salesforce's public
+    # demo instance, so it needs no settings or token.
+    build:
+      context: ../../Salesforce
+    environment:
+      SITE_URL: http://salesforce.localhost:${PROXY_PORT:-8080}
+      MAIN_SITE_URL: http://localhost:${PROXY_PORT:-8080}
     restart: unless-stopped
 
 secrets:

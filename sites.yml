@@ -33,6 +33,11 @@ sites:
     checks:
       # Also checks the Shopify store answers.
       - https://shopify.{domain}/health
+  - name: Salesforce
+    repo: thebensage-dev/Salesforce
+    checks:
+      # Also checks the Commerce API answers.
+      - https://salesforce.{domain}/health
 
 # Checked too, but deployed by this repo: authentik's readiness (it also covers its database).
 platform_checks:

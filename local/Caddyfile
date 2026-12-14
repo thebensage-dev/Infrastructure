@@ -30,6 +30,11 @@
 		reverse_proxy shop:3000
 	}
 
+	@salesforce host salesforce.localhost
+	handle @salesforce {
+		reverse_proxy salesforce:3000
+	}
+
 	@id host id.localhost
 	handle @id {
 		reverse_proxy authentik-server:9000
